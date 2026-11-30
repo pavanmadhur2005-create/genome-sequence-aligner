@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "genome-sequence-aligner"
+version="1.0.0"
+description="Efficient DNA pattern matching algorithms and CLI"
+requires-python=">=3.10"
+
+[project.scripts]
+genome-aligner = "genome_aligner.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
