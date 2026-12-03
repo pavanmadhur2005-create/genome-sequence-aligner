@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101a2b">
+    <meta name="description" content="Compare exact DNA pattern-matching algorithms in your browser.">
+    <title>Genome Sequence Aligner</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Genome Aligner home">
+        <span class="brand-mark" aria-hidden="true">GA</span>
+        <span>GENOME<span class="brand-accent">ALIGNER</span><small>SEQUENCE SEARCH LAB</small></span>
+      </a>
+      <span class="privacy"><span aria-hidden="true"></span> Runs locally in your browser</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">DNA PATTERN MATCHING · INTERACTIVE BENCHMARK</p>
+        <h1>Find every match.<br><span>Compare how they search.</span></h1>
+        <p class="intro-copy">Run three exact-match strategies against the same reference sequence and inspect their positions, timings, and trade-offs.</p>
+      </section>
+
+      <section class="workspace" aria-labelledby="input-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">01 / INPUT DATA</p>
+            <h2 id="input-heading">Choose your sequences</h2>
+          </div>
+          <button class="text-button" id="load-sample" type="button">Load sample data</button>
+        </div>
+        <div class="sequence-grid">
+          <label class="sequence-panel" for="reference">
+            <span class="field-title">Reference genome <span id="reference-count" class="field-meta">0 bases</span></span>
+            <span class="field-help">Paste plain DNA or FASTA. FASTA headers and whitespace are ignored.</span>
+            <textarea id="reference" spellcheck="false" autocapitalize="characters" aria-describedby="reference-help"></textarea>
+            <span class="file-row">
+              <span id="reference-help">Accepted bases: A, C, G, T, N</span>
+              <input id="reference-file" type="file" accept=".fa,.fasta,.fna,.txt,text/plain">
+            </span>
+          </label>
+          <label class="sequence-panel" for="patterns">
+            <span class="field-title">Search patterns <span id="pattern-count" class="field-meta">0 patterns</span></span>
+            <span class="field-help">One pattern per line, or records in FASTA format.</span>
+            <textarea id="patterns" spellcheck="false" autocapitalize="characters"></textarea>
+            <span class="file-row">
+              <span>Overlapping matches are included.</span>
+              <input id="patterns-file" type="file" accept=".fa,.fasta,.fna,.txt,text/plain">
+            </span>
+          </label>
+        </div>
+        <div class="options-row">
+          <label class="option">
+            <span>K-mer index length</span>
+            <input id="k-value" type="number" min="1" max="64" value="8">
+          </label>
+          <label class="option">
+            <span>Reported coordinates</span>
+            <select id="coordinate-mode">
+              <option value="0">0-based (programming)</option>
+              <option value="1">1-based (biological)</option>
+            </select>
+          </label>
+          <label class="option">
+            <span>Algorithm</span>
+            <select id="algorithm">
+              <option value="all">Compare all three</option>
+              <option value="brute">Brute force</option>
+              <option value="binary">Binary k-mer index</option>
+              <option value="hybrid">Hybrid rare-seed</option>
+            </select>
+          </label>
+          <button id="run-search" class="primary-button" type="button">Run comparison <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite">Ready. Add sequences or load the sample to begin.</p>
+      </section>
+
+      <section id="results-section" class="results-section" aria-labelledby="results-heading" hidden>
+        <div class="section-heading results-heading">
+          <div>
+            <p class="eyebrow">02 / RESULTS</p>
+            <h2 id="results-heading">Algorithm comparison</h2>
+          </div>
+          <button id="download-json" class="secondary-button" type="button">Download JSON</button>
+        </div>
+        <div id="summary" class="summary-grid"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Pattern</th>
+                <th scope="col">Algorithm</th>
+                <th scope="col">Matches</th>
+                <th scope="col">Time</th>
+                <th scope="col">Correct</th>
+                <th scope="col">Positions</th>
+              </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+        <p class="measurement-note">Search times exclude index construction. Binary and hybrid results include the separately reported index-build cost for context. Timings vary with your device and browser.</p>
+      </section>
+
+      <section class="algorithms" aria-labelledby="algorithms-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">03 / UNDER THE HOOD</p>
+            <h2 id="algorithms-heading">Three ways to search</h2>
+          </div>
+        </div>
+        <div class="algorithm-grid">
+          <article class="algorithm-card">
+            <span class="card-index">01</span>
+            <h3>Brute force</h3>
+            <p>Checks the pattern at every valid genome position. Simple, dependable, and the correctness baseline.</p>
+            <span class="complexity">O(nm) time · O(z) output</span>
+          </article>
+          <article class="algorithm-card">
+            <span class="card-index">02</span>
+            <h3>Binary k-mer index</h3>
+            <p>Sorts fixed-length genome seeds once, binary-searches the pattern prefix, then verifies each candidate.</p>
+            <span class="complexity">O(n log n) build · O(log n + c·m) search</span>
+          </article>
+          <article class="algorithm-card">
+            <span class="card-index">03</span>
+            <h3>Hybrid rare-seed</h3>
+            <p>Uses Quickselect to choose the least frequent pattern k-mer, searches that seed, then verifies full matches.</p>
+            <span class="complexity">O(m log n) seed ranking · O(c·m) verification</span>
+          </article>
+        </div>
+        <p class="legend-note"><strong>n</strong> = genome length · <strong>m</strong> = pattern length · <strong>c</strong> = candidate count · <strong>z</strong> = matches. Worst-case indexed searches can still approach O(nm) for repetitive sequences.</p>
+      </section>
+    </main>
+
+    <footer>
+      <span>GENOME SEQUENCE ALIGNER</span>
+      <span>Client-side only · Your sequence data stays on this device</span>
+    </footer>
+  </body>
+</html>
